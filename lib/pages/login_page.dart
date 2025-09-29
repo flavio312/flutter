@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // <-- ¡IMPORTANTE! Para MethodChannel
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import 'products_page.dart';
+
+// El nombre del canal debe coincidir con el definido en MainActivity.kt
+const platform = MethodChannel('screenshot_security');
 
 class LoginPage extends StatefulWidget {
   @override
@@ -31,11 +35,33 @@ class _LoginPageState extends State<LoginPage> {
       );
 
       if (success) {
+        // 🚀 PUNTO CLAVE: HABILITAR SEGURIDAD DESPUÉS DEL LOGIN EXITOSO
+        try {
+          await platform.invokeMethod('enableScreenshotSecurity');
+        } on PlatformException catch (e) {
+          print("Fallo al habilitar seguridad: $e");
+        }
+
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (context) => ProductsPage()),
         );
       }
     }
+  }
+
+  // Omitido: El código `initState` para desactivar la seguridad al inicio de la app.
+  // Es una buena práctica asegurar que la seguridad esté desactivada cuando el login se monta.
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        // Asegura que la seguridad esté DESACTIVADA en la pantalla de login.
+        await platform.invokeMethod('disableScreenshotSecurity');
+      } on PlatformException catch (e) {
+        print("Fallo al deshabilitar seguridad al iniciar Login: $e");
+      }
+    });
   }
 
   @override

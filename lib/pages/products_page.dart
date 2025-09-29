@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // <-- ¡IMPORTANTE! Para MethodChannel
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/products_provider.dart';
 import '../widgets/product_card.dart';
 import 'login_page.dart';
+
+// El nombre del canal debe coincidir con el definido en MainActivity.kt
+const platform = MethodChannel('screenshot_security');
 
 class ProductsPage extends StatefulWidget {
   @override
@@ -27,7 +31,14 @@ class _ProductsPageState extends State<ProductsPage> {
     super.dispose();
   }
 
-  void _logout() {
+  void _logout() async {
+    // 🛑 PUNTO CLAVE: DESHABILITAR SEGURIDAD ANTES DE SALIR DE LAS PÁGINAS PRIVADAS
+    try {
+      await platform.invokeMethod('disableScreenshotSecurity');
+    } on PlatformException catch (e) {
+      print("Fallo al deshabilitar seguridad durante el logout: $e");
+    }
+
     Provider.of<AuthProvider>(context, listen: false).logout();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (context) => LoginPage()),
