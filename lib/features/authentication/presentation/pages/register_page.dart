@@ -46,7 +46,6 @@ class RegisterPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            // En register_page.dart, igual que arriba: watch provider, muestra SnackBar para message, loader, y navega a login/home en éxito.
             CustomButton(
               text: "Registrar",
               onPressed: () async {

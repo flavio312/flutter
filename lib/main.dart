@@ -1,3 +1,4 @@
+import 'package:clases/features/products/domain/usecases/update_product.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,6 +46,7 @@ void main() async {
           create: (_) => ProductProvider(
             getProduct: GetProduct(productRepository),
             createProduct: CreateProduct(productRepository),
+            updateProduct: UpdateProduct(productRepository),
             deleteProduct: DeleteProduct(productRepository),
           ),
         ),

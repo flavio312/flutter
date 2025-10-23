@@ -1,15 +1,15 @@
 import 'package:equatable/equatable.dart';
 
 class Product extends Equatable {
-  final int? id;
+  final int id;
   final String title;
   final String section;
   final String description;
-  final String stock;
-  final String price;
+  final int stock;
+  final double price;
 
   const Product({
-    this.id,
+    required this.id,
     required this.title,
     required this.section,
     required this.description,
@@ -22,8 +22,8 @@ class Product extends Equatable {
     String? title,
     String? section,
     String? description,
-    String? stock,
-    String? price,
+    int? stock,
+    double? price,
   }) {
     return Product(
       id: id ?? this.id,

@@ -3,7 +3,6 @@ import '../../domain/entities/product.dart';
 
 class ProductCard extends StatelessWidget {
   final Product product;
-
   const ProductCard({Key? key, required this.product}) : super(key: key);
 
   @override
@@ -28,5 +27,4 @@ class ProductCard extends StatelessWidget {
       ),
     );
   }
-
 }

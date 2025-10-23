@@ -2,17 +2,20 @@ import 'package:flutter/foundation.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/usecases/get_product.dart';
 import '../../domain/usecases/create_product.dart';
+import '../../domain/usecases/update_product.dart';
 import '../../domain/usecases/delete_product.dart';
 import '../../../../core/usecase/usecase.dart';
 
 class ProductProvider with ChangeNotifier {
   final GetProduct getProduct;
   final CreateProduct createProduct;
+  final UpdateProduct updateProduct;
   final DeleteProduct deleteProduct;
 
   ProductProvider({
     required this.getProduct,
     required this.createProduct,
+    required this.updateProduct,
     required this.deleteProduct,
   });
 
@@ -55,7 +58,27 @@ class ProductProvider with ChangeNotifier {
       },
           (newProduct) {
         _product.add(newProduct);
+        _errorMessage = null;
         notifyListeners();
+      },
+    );
+  }
+
+  Future<void> editProduct(Product product) async {
+    final result = await updateProduct(UpdateProductParams(product: product));
+
+    result.fold(
+          (failure) {
+        _errorMessage = failure.message;
+        notifyListeners();
+      },
+          (updatedProduct) {
+        final index = _product.indexWhere((p) => p.id == updatedProduct.id);
+        if (index != -1) {
+          _product[index] = updatedProduct;
+          _errorMessage = null;
+          notifyListeners();
+        }
       },
     );
   }
@@ -70,6 +93,7 @@ class ProductProvider with ChangeNotifier {
       },
           (_) {
         _product.removeWhere((product) => product.id == productId);
+        _errorMessage = null;
         notifyListeners();
       },
     );

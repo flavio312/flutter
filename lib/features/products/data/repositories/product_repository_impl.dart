@@ -25,6 +25,7 @@ class ProductRepositoryImpl implements ProductRepository {
   Future<Either<Failure, Product>> createProduct(Product product) async {
     try {
       final productModel = ProductModel(
+        id: product.id,
         title: product.title,
         section: product.section,
         description: product.description,

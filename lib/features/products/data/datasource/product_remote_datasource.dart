@@ -31,7 +31,7 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
     try {
       final response = await httpClient.post(
         endpoint: '/products',
-        body: product.toJson(),
+        body: product.toJsonWithoutId(),
       );
       return ProductModel.fromJson(response);
     } catch (e) {
