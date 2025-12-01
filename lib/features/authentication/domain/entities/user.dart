@@ -1,26 +1,32 @@
 import 'package:equatable/equatable.dart';
 
-class Auth extends Equatable{
+class User extends Equatable {
   final int id;
-  final String name;
+  final String username;
   final String email;
   final String password;
-  final String? token;
+  final String fullName;
+  final String phoneNumber;
+  final String? avatarUrl;
 
-  const Auth ({
+  const User({
     required this.id,
-    required this.name,
+    required this.username,
     required this.email,
     required this.password,
-    this.token,
+    required this.fullName,
+    required this.phoneNumber,
+    this.avatarUrl,
   });
 
   @override
   List<Object?> get props => [
     id,
-    name,
+    username,
     email,
     password,
-    token,
+    fullName,
+    phoneNumber,
+    avatarUrl
   ];
 }

@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../domain/entities/product.dart';
 import '../providers/product_provider.dart';
+import '../widgets/product_image_picker.dart';
 
 class ProductFormPage extends StatefulWidget {
-  final Product? product; // Si es null, es creación; si tiene valor, es edición
+  final Product? product;
 
   const ProductFormPage({Key? key, this.product}) : super(key: key);
 
@@ -15,7 +16,6 @@ class ProductFormPage extends StatefulWidget {
 class _ProductFormPageState extends State<ProductFormPage> {
   final _formKey = GlobalKey<FormState>();
 
-  // Controladores para los campos
   late TextEditingController _titleController;
   late TextEditingController _sectionController;
   late TextEditingController _descriptionController;
@@ -28,21 +28,19 @@ class _ProductFormPageState extends State<ProductFormPage> {
   void initState() {
     super.initState();
 
-    // Inicializar controladores con valores existentes o vacíos
     _titleController = TextEditingController(text: widget.product?.title ?? '');
     _sectionController = TextEditingController(text: widget.product?.section ?? '');
     _descriptionController = TextEditingController(text: widget.product?.description ?? '');
-    _stockController = TextEditingController(
-        text: widget.product != null ? widget.product!.stock.toString() : ''
-    );
-    _priceController = TextEditingController(
-        text: widget.product != null ? widget.product!.price.toString() : ''
-    );
+    _stockController = TextEditingController(text: (widget.product?.stock ?? 0).toString());
+    _priceController = TextEditingController(text: widget.product?.price.toString() ?? '');
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ProductProvider>().clearTemporaryImage();
+    });
   }
 
   @override
   void dispose() {
-    // Liberar recursos
     _titleController.dispose();
     _sectionController.dispose();
     _descriptionController.dispose();
@@ -53,8 +51,97 @@ class _ProductFormPageState extends State<ProductFormPage> {
 
   bool get _isEditing => widget.product != null;
 
+  Future<void> _showImageSourceDialog() async {
+    final provider = context.read<ProductProvider>();
+
+    await showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Seleccionar imagen',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 20),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(Icons.camera_alt, color: Colors.blue),
+                ),
+                title: const Text('Tomar foto'),
+                onTap: () {
+                  Navigator.pop(context);
+                  provider.capturePhoto();
+                },
+              ),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(Icons.photo_library, color: Colors.green),
+                ),
+                title: const Text('Seleccionar de galería'),
+                onTap: () {
+                  Navigator.pop(context);
+                  provider.pickPhoto();
+                },
+              ),
+              if (provider.temporaryImage != null || widget.product?.imagePath != null || widget.product?.imageUrl != null)
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.delete, color: Colors.red),
+                  ),
+                  title: const Text('Eliminar foto'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    provider.removeTemporaryImage();
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _saveProduct() async {
     if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    final provider = Provider.of<ProductProvider>(context, listen: false);
+
+    if (provider.temporaryImage == null &&
+        widget.product?.imageUrl == null &&
+        widget.product?.imagePath == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Por favor, agrega una imagen del producto'),
+          backgroundColor: Colors.orange,
+        ),
+      );
       return;
     }
 
@@ -62,9 +149,6 @@ class _ProductFormPageState extends State<ProductFormPage> {
       _isLoading = true;
     });
 
-    final provider = Provider.of<ProductProvider>(context, listen: false);
-
-    // Crear el objeto Product
     final product = Product(
       id: widget.product?.id ?? 0,
       title: _titleController.text.trim(),
@@ -72,6 +156,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
       description: _descriptionController.text.trim(),
       stock: int.parse(_stockController.text.trim()),
       price: double.parse(_priceController.text.trim()),
+      imagePath: provider.temporaryImage?.path ?? widget.product?.imagePath,
+      imageUrl: widget.product?.imageUrl,
     );
 
     if (_isEditing) {
@@ -85,7 +171,6 @@ class _ProductFormPageState extends State<ProductFormPage> {
     });
 
     if (provider.errorMessage == null) {
-      // Éxito
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -98,7 +183,6 @@ class _ProductFormPageState extends State<ProductFormPage> {
         Navigator.pop(context);
       }
     } else {
-      // Error
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -126,7 +210,46 @@ class _ProductFormPageState extends State<ProductFormPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Título del producto
+              Consumer<ProductProvider>(
+                builder: (context, provider, child) {
+                  return ProductImagePicker(
+                    imagePath: provider.temporaryImage?.path ?? widget.product?.imagePath,
+                    imageUrl: widget.product?.imageUrl,
+                    onTap: _showImageSourceDialog,
+                    isLoading: false,
+                  );
+                },
+              ),
+              const SizedBox(height: 24),
+              Consumer<ProductProvider>(
+                builder: (context, provider, child) {
+                  if (provider.errorMessage != null &&
+                      provider.errorMessage!.contains('foto')) {
+                    return Container(
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        color: Colors.red[50],
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.red[300]!),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.error_outline, color: Colors.red[700]),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              provider.errorMessage!,
+                              style: TextStyle(color: Colors.red[700]),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
               TextFormField(
                 controller: _titleController,
                 decoration: const InputDecoration(
@@ -146,8 +269,6 @@ class _ProductFormPageState extends State<ProductFormPage> {
                 },
               ),
               const SizedBox(height: 16),
-
-              // Sección
               TextFormField(
                 controller: _sectionController,
                 decoration: const InputDecoration(
@@ -164,8 +285,6 @@ class _ProductFormPageState extends State<ProductFormPage> {
                 },
               ),
               const SizedBox(height: 16),
-
-              // Descripción
               TextFormField(
                 controller: _descriptionController,
                 decoration: const InputDecoration(
@@ -186,8 +305,6 @@ class _ProductFormPageState extends State<ProductFormPage> {
                 },
               ),
               const SizedBox(height: 16),
-
-              // Stock
               TextFormField(
                 controller: _stockController,
                 decoration: const InputDecoration(
@@ -212,8 +329,6 @@ class _ProductFormPageState extends State<ProductFormPage> {
                 },
               ),
               const SizedBox(height: 16),
-
-              // Precio
               TextFormField(
                 controller: _priceController,
                 decoration: const InputDecoration(
@@ -239,7 +354,6 @@ class _ProductFormPageState extends State<ProductFormPage> {
               ),
               const SizedBox(height: 24),
 
-              // Botón de guardar
               ElevatedButton(
                 onPressed: _isLoading ? null : _saveProduct,
                 style: ElevatedButton.styleFrom(
@@ -260,7 +374,6 @@ class _ProductFormPageState extends State<ProductFormPage> {
               ),
               const SizedBox(height: 12),
 
-              // Botón de cancelar
               OutlinedButton(
                 onPressed: _isLoading ? null : () => Navigator.pop(context),
                 style: OutlinedButton.styleFrom(

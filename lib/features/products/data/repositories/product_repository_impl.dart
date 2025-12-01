@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:dartz/dartz.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/exceptions.dart';
@@ -22,34 +23,6 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
-  Future<Either<Failure, Product>> createProduct(Product product) async {
-    try {
-      final productModel = ProductModel(
-        id: product.id,
-        title: product.title,
-        section: product.section,
-        description: product.description,
-        stock: product.stock,
-        price: product.price
-      );
-      final createdProduct = await remoteDataSource.createProduct(productModel);
-      return Right(createdProduct);
-    } on ServerException catch (e) {
-      return Left(ServerFailure(e.message));
-    }
-  }
-
-  @override
-  Future<Either<Failure, void>> deleteProduct(int id) async {
-    try {
-      await remoteDataSource.deleteProduct(id);
-      return const Right(null);
-    } on ServerException catch (e) {
-      return Left(ServerFailure(e.message));
-    }
-  }
-
-  @override
   Future<Either<Failure, Product>> getProductById(int id) async {
     try {
       final product = await remoteDataSource.getProductById(id);
@@ -60,18 +33,52 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
+  Future<Either<Failure, Product>> createProduct(Product product) async {
+    try {
+      final productModel = ProductModel.fromEntity(product);
+
+      File? imageFile;
+      if (product.imagePath != null) {
+        imageFile = File(product.imagePath!);
+      }
+
+      final createdProduct = await remoteDataSource.createProduct(
+        productModel,
+        imageFile,
+      );
+
+      return Right(createdProduct);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    }
+  }
+
+  @override
   Future<Either<Failure, Product>> updateProduct(Product product) async {
     try {
-      final productModel = ProductModel(
-        id: product.id,
-        title: product.title,
-        section: product.section,
-        description: product.description,
-        stock: product.stock,
-        price: product.price,
+      final productModel = ProductModel.fromEntity(product);
+
+      File? imageFile;
+      if (product.imagePath != null) {
+        imageFile = File(product.imagePath!);
+      }
+
+      final updatedProduct = await remoteDataSource.updateProduct(
+        productModel,
+        imageFile,
       );
-      final updatedProduct = await remoteDataSource.updateProduct(productModel);
+
       return Right(updatedProduct);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> deleteProduct(int id) async {
+    try {
+      await remoteDataSource.deleteProduct(id);
+      return const Right(null);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     }

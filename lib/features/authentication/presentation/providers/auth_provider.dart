@@ -1,72 +1,125 @@
-import 'package:flutter/material.dart';
-import 'package:clases/features/authentication/domain/usecases/login_user.dart';
-import 'package:clases/features/authentication/domain/usecases/register_user.dart';
-import 'package:clases/features/authentication/domain/entities/user.dart';
+import 'package:flutter/foundation.dart';
+import '../../domain/entities/user.dart';
+import '../../domain/usecases/login_user.dart';
+import '../../domain/usecases/register_user.dart';
+import '../../domain/usecases/logout_user.dart';
+import '../../domain/usecases/get_current_user.dart';
+import '../../../../core/usecase/usecase.dart';
 
-class AuthProvider extends ChangeNotifier {
-  final LoginUser loginUser;
-  final RegisterUser registerUser;
+enum AuthStatus { initial, loading, authenticated, unauthenticated, error }
+
+class AuthProvider with ChangeNotifier {
+
+  final LoginUser loginUseCase;
+  final RegisterUser registerUseCase;
+  final LogoutUser logoutUseCase;
+  final GetCurrentUser getCurrentUserUseCase;
 
   AuthProvider({
-    required this.loginUser,
-    required this.registerUser,
-  });
+    required this.loginUseCase,
+    required this.registerUseCase,
+    required this.logoutUseCase,
+    required this.getCurrentUserUseCase,
+  }) {
+    _checkAuthStatus();
+  }
 
-  bool isLoading = false;
-  String? userToken;
-  Auth? currentUser;
-  String? message;
+  AuthStatus _status = AuthStatus.initial;
+  User? _user;
+  String? _errorMessage;
 
-  Future<void> login(String email, String password) async {
-    isLoading = true;
-    message = null;
+  AuthStatus get status => _status;
+  User? get user => _user;
+  String? get errorMessage => _errorMessage;
+  bool get isAuthenticated => _status == AuthStatus.authenticated;
+  bool get isLoading => _status == AuthStatus.loading || _status == AuthStatus.initial;
+
+  Future<void> _checkAuthStatus() async {
+    _status = AuthStatus.loading;
     notifyListeners();
 
-    final result = await loginUser(email, password);
+    final result = await getCurrentUserUseCase(NoParams());
 
     result.fold(
           (failure) {
-        message = "Error: ${failure.message}";
-        userToken = null;
+        _status = AuthStatus.unauthenticated;
+        _user = null;
+        notifyListeners();
       },
-          (token) {
-        userToken = token;
-        message = "Login exitoso ✅";
+          (user) {
+        _status = AuthStatus.authenticated;
+        _user = user;
+        notifyListeners();
       },
     );
-
-    isLoading = false;
-    notifyListeners();
   }
 
-  Future<void> register(String name, String email, String password) async {
-    isLoading = true;
-    message = null;
+  Future<bool> login(String email, String password) async {
+    _status = AuthStatus.loading;
+    _errorMessage = null;
     notifyListeners();
 
-    final result = await registerUser(name, email, password);
+    final result = await loginUseCase(
+      LoginParams(email: email, password: password),
+    );
 
-    result.fold(
+    return result.fold(
           (failure) {
-        message = "Error: ${failure.message}";
-        currentUser = null;
+        _status = AuthStatus.error;
+        _errorMessage = failure.message;
+        notifyListeners();
+        return false;
       },
-          (auth) {
-        currentUser = auth;
-        message = "Registro exitoso de ${auth.name} ✅";
+          (user) {
+        _status = AuthStatus.authenticated;
+        _user = user;
+        _errorMessage = null;
+        notifyListeners();
+        return true;
       },
     );
+  }
 
-    isLoading = false;
+  Future<bool> register(String username, String email, String password, String fullName, String phoneNumber, String avatarUrl) async {
+    _status = AuthStatus.loading;
+    _errorMessage = null;
+    notifyListeners();
+
+    final result = await registerUseCase(
+      RegisterParams(username: username, email: email, password: password, fullName: fullName, phoneNumber: phoneNumber, avatarUrl: avatarUrl),
+    );
+
+    return result.fold(
+          (failure) {
+        _status = AuthStatus.error;
+        _errorMessage = failure.message;
+        notifyListeners();
+        return false;
+      },
+          (user) {
+        _status = AuthStatus.authenticated;
+        _user = user;
+        _errorMessage = null;
+        notifyListeners();
+        return true;
+      },
+    );
+  }
+
+  Future<void> logout() async {
+    _status = AuthStatus.loading;
+    notifyListeners();
+
+    await logoutUseCase(NoParams());
+
+    _status = AuthStatus.unauthenticated;
+    _user = null;
+    _errorMessage = null;
     notifyListeners();
   }
 
-  void logout() {
-    userToken = null;
-    currentUser = null;
-    message = null;
+  void clearError() {
+    _errorMessage = null;
     notifyListeners();
   }
-
-  bool get isAuthenticated => userToken != null;
 }
