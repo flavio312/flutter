@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-
+//Cohalesencia nula , opedadores de cortocuircuito
 class Product extends Equatable {
   final int id;
   final String title;
@@ -7,6 +7,8 @@ class Product extends Equatable {
   final String description;
   final int stock;
   final double price;
+  final String? imageUrl;
+  final String? imagePath;
 
   const Product({
     required this.id,
@@ -15,25 +17,9 @@ class Product extends Equatable {
     required this.description,
     required this.stock,
     required this.price,
+    this.imageUrl,
+    this.imagePath,
   });
-
-  Product copyWith({
-    int? id,
-    String? title,
-    String? section,
-    String? description,
-    int? stock,
-    double? price,
-  }) {
-    return Product(
-      id: id ?? this.id,
-      title: title ?? this.title,
-      section: section ?? this.section,
-      description: description ?? this.description,
-      stock: stock ?? this.stock,
-      price: price ?? this.price,
-    );
-  }
 
   @override
   List<Object?> get props => [
@@ -43,5 +29,7 @@ class Product extends Equatable {
     description,
     stock,
     price,
+    imageUrl,
+    imagePath,
   ];
 }

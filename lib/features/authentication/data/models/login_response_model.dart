@@ -1,16 +1,21 @@
+import 'user_model.dart';
+
 class LoginResponseModel {
-  final String msg;
   final String token;
+  final UserModel user;
+  final String? message;
 
   LoginResponseModel({
-    required this.msg,
     required this.token,
+    required this.user,
+    this.message,
   });
 
   factory LoginResponseModel.fromJson(Map<String, dynamic> json) {
     return LoginResponseModel(
-      msg: json['msg'],
-      token: json['token'],
+      token: json['token'] ?? '',
+      message: json['msg'] ?? json['message'],
+      user: UserModel.fromJson(json['user']),
     );
   }
 }

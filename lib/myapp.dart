@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
-import 'package:clases/features/authentication/presentation/pages/login_page.dart';
+import 'package:provider/provider.dart';
+import 'core/route/app_router.dart';
+import 'features/authentication/presentation/providers/auth_provider.dart';
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    final authProvider = context.watch<AuthProvider>();
+    final appRouter = AppRouter(authProvider);
+
+    return MaterialApp.router(
+      title: 'Gestor de Productos',
       debugShowCheckedModeBanner: false,
-      title: "Auth App",
-      theme: ThemeData(primarySwatch: Colors.blue),
-      home: LoginPage(),
+      routerConfig: appRouter.router,
+      theme: ThemeData(
+        primarySwatch: Colors.indigo,
+      ),
     );
   }
 }
