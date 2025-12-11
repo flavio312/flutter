@@ -21,28 +21,6 @@ class Product extends Equatable {
     this.imagePath,
   });
 
-  Product copyWith({
-    int? id,
-    String? title,
-    String? section,
-    String? description,
-    int? stock,
-    double? price,
-    String? imageUrl,
-    String? imagePath
-  }) {
-    return Product(
-      id: id ?? this.id,
-      title: title ?? this.title,
-      section: section ?? this.section,
-      description: description ?? this.description,
-      stock: stock ?? this.stock,
-      price: price ?? this.price,
-      imageUrl: imageUrl ?? this.imageUrl,
-      imagePath: imagePath ?? this.imagePath,
-    );
-  }
-
   @override
   List<Object?> get props => [
     id,

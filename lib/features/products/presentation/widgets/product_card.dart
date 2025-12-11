@@ -1,14 +1,17 @@
+// lib/features/product/presentation/widgets/product_card.dart
 import 'package:flutter/material.dart';
 import '../../domain/entities/product.dart';
 
 class ProductCard extends StatelessWidget {
   final Product product;
   final VoidCallback? onTap;
+  final VoidCallback? onDelete;
 
   const ProductCard({
     Key? key,
     required this.product,
     this.onTap,
+    this.onDelete,
   }) : super(key: key);
 
   @override
@@ -17,13 +20,13 @@ class ProductCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       elevation: 2,
       child: InkWell(
-        onTap: onTap, // ✅ ahora sí ejecuta la acción al tocar
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              const SizedBox(width: 16),
+              const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,10 +51,15 @@ class ProductCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
+              IconButton(
+                icon: const Icon(Icons.delete, color: Colors.red),
+                onPressed: onDelete,
+              ),
+              const SizedBox(width: 4),
+              const Icon(
                 Icons.arrow_forward_ios,
                 size: 16,
-                color: Colors.grey.shade400,
+                color: Colors.grey,
               ),
             ],
           ),

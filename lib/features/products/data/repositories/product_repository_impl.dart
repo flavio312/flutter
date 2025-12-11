@@ -54,25 +54,18 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
-  Future<Either<Failure, Product>> updateProduct(Product product) async {
+  Future<Either<Failure, Product>> updateProduct(Product product, File? imageFile) async {
     try {
       final productModel = ProductModel.fromEntity(product);
 
-      File? imageFile;
-      if (product.imagePath != null) {
-        imageFile = File(product.imagePath!);
-      }
+      final result = await remoteDataSource.updateProduct(productModel, imageFile);
 
-      final updatedProduct = await remoteDataSource.updateProduct(
-        productModel,
-        imageFile,
-      );
-
-      return Right(updatedProduct);
+      return Right(result);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     }
   }
+
 
   @override
   Future<Either<Failure, void>> deleteProduct(int id) async {

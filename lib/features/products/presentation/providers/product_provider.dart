@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/entities/image_file.dart';
@@ -34,7 +35,6 @@ class ProductProvider with ChangeNotifier {
   String? _errorMessage;
   bool _isLoading = false;
 
-  // Nueva propiedad para la imagen temporal
   ImageFile? _temporaryImage;
 
   List<Product> get product => _product;
@@ -42,6 +42,12 @@ class ProductProvider with ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isLoading => _isLoading;
   ImageFile? get temporaryImage => _temporaryImage;
+
+  void clearTemporaryImage() {
+    _temporaryImage = null;
+    notifyListeners();
+  }
+
 
   Future<void> loadProduct() async {
     _isLoading = true;
@@ -64,6 +70,9 @@ class ProductProvider with ChangeNotifier {
     );
   }
 
+  // ---------------------------
+  // LOAD PRODUCT BY ID
+  // ---------------------------
   Future<void> getProductId(int id) async {
     _isLoading = true;
     _errorMessage = null;
@@ -87,10 +96,10 @@ class ProductProvider with ChangeNotifier {
     );
   }
 
+  // ---------------------------
+  // CAPTURE PHOTO
+  // ---------------------------
   Future<void> capturePhoto() async {
-    _errorMessage = null;
-    notifyListeners();
-
     final result = await captureProductPhoto();
 
     result.fold(
@@ -101,17 +110,16 @@ class ProductProvider with ChangeNotifier {
           (image) {
         if (image != null) {
           _temporaryImage = image;
-          _errorMessage = null;
         }
         notifyListeners();
       },
     );
   }
 
+  // ---------------------------
+  // PICK PHOTO
+  // ---------------------------
   Future<void> pickPhoto() async {
-    _errorMessage = null;
-    notifyListeners();
-
     final result = await pickProductPhoto();
 
     result.fold(
@@ -122,7 +130,6 @@ class ProductProvider with ChangeNotifier {
           (image) {
         if (image != null) {
           _temporaryImage = image;
-          _errorMessage = null;
         }
         notifyListeners();
       },
@@ -134,39 +141,48 @@ class ProductProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  void clearTemporaryImage() {
-    _temporaryImage = null;
-  }
-
+  // ---------------------------
+  // CREATE PRODUCT
+  // ---------------------------
   Future<void> addProduct(Product product) async {
     _isLoading = true;
-    _errorMessage = null;
     notifyListeners();
 
     final result = await createProduct(CreateProductParams(product: product));
 
     result.fold(
           (failure) {
-        _isLoading = false;
         _errorMessage = failure.message;
+        _isLoading = false;
         notifyListeners();
       },
           (newProduct) {
-        _isLoading = false;
         _product.add(newProduct);
-        _errorMessage = null;
         _temporaryImage = null;
+        _isLoading = false;
         notifyListeners();
       },
     );
   }
 
+  // ---------------------------
+  // UPDATE PRODUCT (CORREGIDO)
+  // ---------------------------
   Future<void> editProduct(Product product) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
-    final result = await updateProduct(UpdateProductParams(product: product));
+    final File? imageFile = _temporaryImage != null
+        ? File(_temporaryImage!.path)
+        : null;
+
+    final result = await updateProduct(
+      UpdateProductParams(
+        product: product,
+        imageFile: imageFile,
+      ),
+    );
 
     result.fold(
           (failure) {
@@ -175,35 +191,36 @@ class ProductProvider with ChangeNotifier {
         notifyListeners();
       },
           (updatedProduct) {
-        _isLoading = false;
         final index = _product.indexWhere((p) => p.id == updatedProduct.id);
         if (index != -1) {
           _product[index] = updatedProduct;
         }
-        _errorMessage = null;
+
         _temporaryImage = null;
+        _isLoading = false;
         notifyListeners();
       },
     );
   }
 
+  // ---------------------------
+  // DELETE PRODUCT
+  // ---------------------------
   Future<void> removeProduct(int productId) async {
     _isLoading = true;
-    _errorMessage = null;
     notifyListeners();
 
     final result = await deleteProduct(DeleteProductParams(productId: productId));
 
     result.fold(
           (failure) {
-        _isLoading = false;
         _errorMessage = failure.message;
+        _isLoading = false;
         notifyListeners();
       },
           (_) {
+        _product.removeWhere((p) => p.id == productId);
         _isLoading = false;
-        _product.removeWhere((product) => product.id == productId);
-        _errorMessage = null;
         notifyListeners();
       },
     );

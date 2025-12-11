@@ -298,8 +298,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
                   if (value == null || value.trim().isEmpty) {
                     return 'Por favor ingresa una descripción';
                   }
-                  if (value.trim().length < 10) {
-                    return 'La descripción debe tener al menos 10 caracteres';
+                  if (value.trim().length < 5) {
+                    return 'La descripción debe tener al menos 5 caracteres';
                   }
                   return null;
                 },
